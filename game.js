@@ -5,25 +5,55 @@ let imagesLoaded = 0;
 const totalImages = 11; // 所有水果图片
 
 function preloadImages() {
+    console.log('开始预加载图片...');
+    
     // 预加载所有水果图片
     for (let i = 1; i <= 11; i++) {
-        const fruitImg = new Image();
-        // 注意：文件名6有空格，需要特殊处理
-        const imgPath = i === 6 ? '6 .png' : `${i}.png`;
-        fruitImg.src = imgPath;
+        // 为每个图片创建一个路径变体数组，现在所有图片都使用标准命名格式
+        const possiblePaths = [
+            `${i}.png`,   // 小写扩展名
+            `${i}.PNG`    // 大写扩展名
+        ];
         
-        fruitImg.onload = (imgIndex => () => {
-            fruitImages[imgIndex] = fruitImg;
-            imagesLoaded++;
-            console.log(`水果图片 ${imgIndex} 加载成功`);
-        })(i);
-        
-        fruitImg.onerror = (imgIndex => () => {
-            console.log(`水果图片 ${imgIndex} 加载失败，将使用圆形替代`);
-            // 继续使用圆形绘制，不影响游戏进行
-        })(i);
+        // 使用递归函数尝试所有路径变体
+        tryPathVariants(i, possiblePaths, 0);
     }
 }
+
+// 递归尝试所有路径变体
+function tryPathVariants(imgIndex, paths, currentIndex) {
+    // 如果所有路径都尝试过了，返回失败
+    if (currentIndex >= paths.length) {
+        console.error(`图片 ${imgIndex} 所有路径尝试都失败，将使用圆形替代`);
+        return;
+    }
+    
+    const currentPath = paths[currentIndex];
+    console.log(`尝试加载图片 ${imgIndex} (尝试 ${currentIndex + 1}/${paths.length}): ${currentPath}`);
+    
+    const fruitImg = new Image();
+    fruitImg.src = currentPath;
+    
+    fruitImg.onload = function() {
+        fruitImages[imgIndex] = fruitImg;
+        imagesLoaded++;
+        console.log(`水果图片 ${imgIndex} 加载成功，路径: ${currentPath}`);
+        console.log(`已加载 ${imagesLoaded}/${totalImages} 张图片`);
+        
+        // 所有图片加载完成后，显示加载成功提示
+        if (imagesLoaded === totalImages) {
+            console.log('所有图片加载完成！游戏可以开始了。');
+        }
+    };
+    
+    fruitImg.onerror = function() {
+        console.error(`图片 ${imgIndex} 加载失败，路径: ${currentPath}`);
+        // 尝试下一个路径变体
+        tryPathVariants(imgIndex, paths, currentIndex + 1);
+    };
+}
+
+
 
 const gameConfig = {
     canvasWidth: 500,
@@ -57,7 +87,9 @@ const gameState = {
     score: 0,
     isGameOver: false,
     lastSpawnTime: 0,
-    currentSpawnInterval: gameConfig.spawnInterval
+    currentSpawnInterval: gameConfig.spawnInterval,
+    touchOffset: 0, // 触摸位置与水果位置的偏移量
+    isTouching: false // 是否正在触摸
 };
 
 // 获取DOM元素
@@ -420,6 +452,7 @@ function draw() {
 }
 
 // 游戏主循环
+let frameCount = 0;
 function gameLoop() {
     if (gameState.isGameOver) return;
     
@@ -452,12 +485,12 @@ function handleMove(e) {
     // 设置水果的水平位置
     gameState.currentFruit.x = relativeX;
     
-    // 边界检测
-    if (gameState.currentFruit.x - gameState.currentFruit.radius < 0) {
-        gameState.currentFruit.x = gameState.currentFruit.radius;
+    // 改进的边界检测，允许水果完全到达边缘
+    if (gameState.currentFruit.x < 0) {
+        gameState.currentFruit.x = 0;
     }
-    if (gameState.currentFruit.x + gameState.currentFruit.radius > canvas.width) {
-        gameState.currentFruit.x = canvas.width - gameState.currentFruit.radius;
+    if (gameState.currentFruit.x > canvas.width) {
+        gameState.currentFruit.x = canvas.width;
     }
 }
 
@@ -478,15 +511,24 @@ function addEventListeners() {
     // 触摸事件
     canvas.addEventListener('touchstart', (e) => {
         e.preventDefault(); // 防止触发鼠标事件和页面滚动
-        handleMove(e); // 触摸开始时也更新位置
+        gameState.isTouching = true;
+        handleMove(e); // 触摸开始时更新位置
     }, { passive: false });
     canvas.addEventListener('touchmove', (e) => {
         e.preventDefault(); // 防止页面滚动
-        handleMove(e);
+        if (gameState.isTouching) {
+            handleMove(e);
+        }
     }, { passive: false });
     canvas.addEventListener('touchend', (e) => {
         e.preventDefault(); // 防止触发鼠标事件
+        gameState.isTouching = false;
         handleClick(); // 只有在触摸结束时才让水果掉落
+    }, { passive: false });
+    // 添加触摸取消事件处理
+    canvas.addEventListener('touchcancel', (e) => {
+        e.preventDefault();
+        gameState.isTouching = false;
     }, { passive: false });
     
     // 重新开始按钮
@@ -516,9 +558,14 @@ function addEventListeners() {
 
 // 启动游戏
 function startGame() {
+    console.log('游戏开始启动...');
     preloadImages();
     addEventListeners();
-    initGame();
+    
+    // 等待一小段时间，让图片开始加载
+    setTimeout(() => {
+        initGame();
+    }, 100);
 }
 
 // 当页面加载完成后启动游戏
