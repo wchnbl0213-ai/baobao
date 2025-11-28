@@ -429,7 +429,7 @@ function draw() {
     // 添加一个缓冲区的视觉提示
     ctx.font = '14px Arial';
     ctx.fillStyle = 'rgba(255, 69, 0, 0.8)';
-    ctx.fillText('保持水果在此线下方!', 120, gameConfig.gameOverLine - 8);
+    ctx.fillText('保持宝宝在此线下方!', 120, gameConfig.gameOverLine - 8);
     
     // 绘制所有已落下的水果
     gameState.fruits.forEach(fruit => {
