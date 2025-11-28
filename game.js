@@ -476,13 +476,17 @@ function addEventListeners() {
     canvas.addEventListener('click', handleClick);
     
     // 触摸事件
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault(); // 防止触发鼠标事件和页面滚动
+        handleMove(e); // 触摸开始时也更新位置
+    }, { passive: false });
     canvas.addEventListener('touchmove', (e) => {
         e.preventDefault(); // 防止页面滚动
         handleMove(e);
     }, { passive: false });
-    canvas.addEventListener('touchstart', (e) => {
+    canvas.addEventListener('touchend', (e) => {
         e.preventDefault(); // 防止触发鼠标事件
-        handleClick();
+        handleClick(); // 只有在触摸结束时才让水果掉落
     }, { passive: false });
     
     // 重新开始按钮
