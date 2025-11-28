@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合成大宝莹</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>合成大宝莹</h1>
+            <div class="score-container">
+                <span>分数: </span>
+                <span id="score">0</span>
+            </div>
+            <button id="restart-btn" class="btn">重新开始</button>
+        </div>
+        
+        <div class="game-wrapper">
+            <canvas id="gameCanvas" width="500" height="700"></canvas>
+        </div>
+        
+        <div class="game-info">
+            <p>玩法说明：点击屏幕左右移动，让小宝下来。相同宝宝碰撞后会合成更大的宝宝，最终合成大宝宝！</p>
+        </div>
+    </div>
+    
+    <div id="gameOver" class="game-over">
+        <div class="game-over-content">
+            <h2>游戏结束</h2>
+            <p>最终分数: <span id="finalScore">0</span></p>
+            <button id="playAgainBtn" class="btn">再来一局</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
